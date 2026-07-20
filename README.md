@@ -1,80 +1,113 @@
-# DriveGuard — Driver Drowsiness Detection
+<div align="center">
 
-A CNN-based driver monitoring app that classifies a driver's face as
-**Drowsy** or **Non-Drowsy** from a video upload or a live browser webcam
-feed, with color-coded alerts. Built to run comfortably on a free-tier host
-(Render, 512MB RAM) by using a TFLite model instead of full TensorFlow.
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:6a5cf6,100:d24bf0&height=200&section=header&text=DriveGuard&fontSize=60&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Driver%20Drowsiness%20Detection%20%E2%80%A2%20CNN%20%2B%20Flask&descAlignY=58&descSize=18" width="100%"/>
 
-## 1. Project structure
+<img src="https://readme-typing-svg.demolab.com/?font=Sora&size=20&duration=3000&pause=1000&color=6A5CF6&center=true&vCenter=true&width=600&lines=Keep+your+eyes+on+the+road.;Let+DriveGuard+watch+your+eyes.;Live+webcam+%2B+video+upload+detection.;CNN+trained+on+40%2C000%2B+driver+images." alt="Typing SVG" />
 
-```
-project/
-├── train.py                    # trains the 9-class CNN (local/CLI)
-├── predict.py                  # inference: loads .tflite, runs the app's logic
-├── app.py                      # Flask app (upload + live routes)
-├── requirements.txt            # LIGHTWEIGHT — what actually runs on Render
-├── requirements-train.txt      # HEAVY — full TensorFlow, only for training locally
-├── render.yaml                 # Render Blueprint (one-click deploy config)
-├── dataset/                     # put Kaggle datasets here for training
-├── models/
-│   ├── drowsiness_cnn.tflite    # what the Flask app actually loads
-│   ├── drowsiness_cnn.h5        # original Keras model (training artifact only)
-│   ├── labels.json
-│   ├── risk_map.json            # legacy reference; app hardcodes the current map
-│   └── convert_to_tflite.py     # one-time .h5 -> .tflite conversion script
-├── templates/
-│   ├── base.html                # shared sidebar layout
-│   ├── index.html
-│   ├── upload.html
-│   └── live.html
-└── static/
-    ├── style.css
-    └── script.js
-```
+<br/>
 
-## 2. What changed recently (read this if predictions look wrong)
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-driveguard--p6ns.onrender.com-6a5cf6?style=for-the-badge)](https://driveguard-p6ns.onrender.com/)
 
-**Bug: wide-open eyes classified as "Drowsy."** Fixed by changing *how* the
-binary decision is made in `predict.py`. The model has 9 output classes
-internally, but earlier the app compared only the raw `Drowsy` and
-`Non-Drowsy` neurons directly — on many frames both were weak/uncertain,
-and whichever was marginally higher won essentially at random.
+<br/>
 
-The fix buckets semantically related classes together and sums their
-probability mass before deciding:
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.0-000000?style=flat-square&logo=flask&logoColor=white)
+![TFLite](https://img.shields.io/badge/TensorFlow_Lite-Inference-FF6F00?style=flat-square&logo=tensorflow&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-Face_Detection-5C3EE8?style=flat-square&logo=opencv&logoColor=white)
+![Render](https://img.shields.io/badge/Deployed_on-Render-46E3B7?style=flat-square&logo=render&logoColor=white)
+![RAM](https://img.shields.io/badge/RAM_footprint-%3C512MB-10b981?style=flat-square)
+
+</div>
+
+---
+
+## ✨ What it does
+
+DriveGuard watches a driver's face — via live webcam or an uploaded video —
+and classifies their state as **Drowsy** or **Non-Drowsy** in real time,
+raising a color-coded, animated alert before drowsiness becomes dangerous.
+
+<div align="center">
+<img src="docs/screenshots/home.png" alt="DriveGuard homepage — glassmorphic Aurora Pulse UI" width="92%"/>
+</div>
+
+<div align="center"><sub>The "Aurora Pulse" UI — drifting gradient blobs, glass sidebar, scroll-triggered entrance animations.</sub></div>
+
+<br/>
+
+|  | |
+|---|---|
+| 🎥 **Live Webcam Monitor** | Browser captures frames via `getUserMedia`, streams them to the model, draws a live bounding box + confidence ring, and sounds an alarm on sustained danger |
+| ⇧ **Video Upload Analysis** | Frame-by-frame detection on any driving clip, returned as an annotated video with a class-distribution breakdown and alarm timestamps |
+| 🚫 **No-face handling** | If no face is detected, the model doesn't guess — it flags a red "warning" state instead of hallucinating a class on background/empty frames |
+| ⚡ **Featherweight inference** | Runs on TensorFlow **Lite** (`ai-edge-litert`), not full TensorFlow — the whole stack fits inside Render's free-tier 512MB RAM |
+
+---
+
+## 🧠 How the model decides
+
+The underlying CNN outputs 9 raw classes (227×227 RGB input), but the app
+deliberately narrows this to a **bucketed binary decision** for reliability:
 
 ```python
-DROWSY_BUCKET = ["Drowsy", "closed"]
-NON_DROWSY_BUCKET = ["Non-Drowsy", "Openeye", "SafeDriving"]
-DROWSY_DECISION_THRESHOLD = 0.62  # must clear this share to report "Drowsy"
+DROWSY_BUCKET      = ["Drowsy", "closed"]
+NON_DROWSY_BUCKET  = ["Non-Drowsy", "Openeye", "SafeDriving"]
+DROWSY_DECISION_THRESHOLD = 0.62
 ```
 
-This pulls in the model's much better-trained classes (`Openeye`:
-0.67/0.81 precision/recall, `SafeDriving`: 0.97/0.83) as corroborating
-evidence for "awake," instead of trusting the weak `Non-Drowsy` neuron
-(0.52 precision) in isolation. The 0.62 threshold also deliberately biases
-toward fewer false "Drowsy" alarms on ordinary frames. If you still see
-false positives/negatives, `DROWSY_DECISION_THRESHOLD` in `predict.py` is
-the first thing to tune — raise it to reduce false "Drowsy" alarms further,
-lower it to make the app more sensitive to real drowsiness.
+Instead of trusting two raw (noisy) neurons directly, related classes are
+summed together — pulling in the model's best-performing signals
+(`SafeDriving`: 97% precision, `Openeye`: 81% recall) as corroborating
+evidence for "awake," which is far more robust than reading the weak
+`Non-Drowsy` neuron alone.
 
-**No face → no prediction at all**, instead of running the classifier on
-whatever's in frame (background, an empty room, etc.), which is what
-produced nonsense high-confidence results before. This is rendered as a
-red "WARNING" state (`no_face: true` in the API response) — distinct from
-a normal driving warning, since the system genuinely can't verify the
-driver's state without a face to read.
+<details>
+<summary><b>📊 Full training results (click to expand)</b></summary>
 
-**Runtime switched from full TensorFlow to TFLite.** `predict.py` no
-longer imports `tensorflow` at all — it loads `models/drowsiness_cnn.tflite`
-via the `ai-edge-litert` package (~20MB installed, vs. TensorFlow's
-~1.5GB). This is what makes the app fit inside Render's free-tier 512MB
-RAM limit. Verified: the app runs correctly even with `tensorflow`
-completely uninstalled.
+<br/>
 
-## 3. Local setup (run the Flask app)
+Trained on **41,793 images** combining the Kaggle Driver Drowsiness Dataset
+(DDD) and Thesis_dataset2, with class-weighted training to offset severe
+class imbalance across the 9 source classes.
+
+| Class | Precision | Recall |
+|---|---|---|
+| SafeDriving | 0.97 | 0.83 |
+| Distracted | 0.93 | 0.96 |
+| Yawn | 0.72 | 1.00 |
+| closed | 0.75 | 0.60 |
+| Openeye | 0.67 | 0.81 |
+| Non-Drowsy | 0.52 | 0.90 |
+| DangerousDriving | 0.54 | 0.99 |
+| Drowsy | 0.84 | 0.26 |
+| Drinking | 0.17 | 0.03 |
+
+**Overall validation accuracy: 61%.** `Drowsy` recall and `Drinking` are the
+weakest classes — more targeted training data would help most. The app's
+bucket-and-threshold decision layer (above) is a mitigation for the
+`Drowsy`/`Non-Drowsy` boundary specifically, not a fix for the underlying
+data imbalance.
+
+</details>
+
+---
+
+## 🚀 Try it live
+
+**[driveguard-p6ns.onrender.com →](https://driveguard-p6ns.onrender.com/)**
+
+> Hosted on Render's free tier — the instance spins down after inactivity,
+> so the first load after idle time can take 30–60s to wake up. That's
+> normal, not a bug.
+
+---
+
+## 🛠️ Run it locally
 
 ```bash
+git clone https://github.com/Surieyaa/driveguard-project.git
+cd driveguard-project
+
 python -m venv venv
 # Windows: venv\Scripts\activate    macOS/Linux: source venv/bin/activate
 
@@ -82,14 +115,17 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open `http://127.0.0.1:5000`. The trained `.tflite` model is already
-included in `models/`, so this works immediately — no training required.
+Open `http://127.0.0.1:5000` — the trained `.tflite` model ships with the
+repo, so this works immediately with no training required.
 
-## 4. Retraining (optional — only if you want to improve the model)
+<details>
+<summary><b>🎓 Retraining the model (click to expand)</b></summary>
 
-Training needs full TensorFlow, which is **not** in `requirements.txt` on
-purpose (see above). Use the separate training requirements file, ideally
-in its own virtual environment or in the accompanying Colab notebook:
+<br/>
+
+Training needs full TensorFlow, kept out of `requirements.txt` on purpose
+(that's what keeps the deployed app under 512MB). Use the separate
+training requirements instead:
 
 ```bash
 pip install -r requirements-train.txt
@@ -97,65 +133,74 @@ pip install -r requirements-train.txt
 # put the Kaggle datasets under dataset/DDD and dataset/Thesis_dataset2
 python train.py --ddd_dir dataset/DDD --thesis_dir dataset/Thesis_dataset2 --epochs 25
 
-# convert the new .h5 to the .tflite the Flask app actually uses
+# convert the new .h5 to the lightweight .tflite the Flask app actually uses
 python models/convert_to_tflite.py
 ```
 
-Then restart `python app.py` (or redeploy) to pick up the new model.
+Or use the included Colab notebook (`driver_drowsiness_detection.ipynb`)
+for GPU-accelerated training with the same pipeline.
 
-## 5. Deploying to Render (free tier, <512MB)
+</details>
 
-**Option A — Blueprint (one click):**
-1. Push this repo to GitHub (see below if you haven't already).
-2. In the Render dashboard: New → Blueprint → connect your repo. Render
-   reads `render.yaml` automatically and configures everything.
-3. Deploy. First build takes a couple of minutes.
+<details>
+<summary><b>☁️ Deploying your own copy to Render (click to expand)</b></summary>
 
-**Option B — manual web service:**
-1. Render dashboard → New → Web Service → connect your repo.
-2. Runtime: Python 3
-3. Build command: `pip install -r requirements.txt`
-4. Start command: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120`
-5. Instance type: Free
-6. Deploy.
+<br/>
 
-**Notes on the free tier:**
-- Render's free-tier disk is **ephemeral** — uploaded videos and annotated
-  output videos in `uploads/` / `outputs/` will disappear on restart or
-  redeploy. Fine for demos; if you need persistence, add a Render Disk or
-  external storage (S3, etc.) — not included here to keep this deployable
-  at zero cost.
-- Free-tier instances spin down after inactivity and take ~30-60s to wake
-  on the next request — the first load after idle time will feel slow,
-  that's expected, not a bug.
-- `--workers 1` is intentional: more gunicorn workers each load their own
-  copy of the model into memory, which can blow past 512MB. Keep it at 1
-  unless you upgrade the instance plan.
+**Option A — Blueprint (one click):** Render dashboard → New → Blueprint →
+connect this repo. `render.yaml` configures everything automatically.
 
-## 6. Pushing to GitHub
+**Option B — manual:**
+1. Render dashboard → New → Web Service → connect your repo
+2. Build command: `pip install -r requirements.txt`
+3. Start command: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120`
+4. Instance type: Free
 
-```bash
-git init
-git add .
-git commit -m "DriveGuard: CNN driver drowsiness detection with Flask web app"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<repo-name>.git
-git push -u origin main
+`--workers 1` is intentional — more workers each load their own copy of
+the model into memory, which can exceed the free tier's RAM limit.
+
+</details>
+
+---
+
+## 📁 Project structure
+
+```
+project/
+├── train.py                    # trains the 9-class CNN (local/CLI)
+├── predict.py                  # inference: loads .tflite, bucketed decision logic
+├── app.py                      # Flask app (upload + live routes)
+├── requirements.txt            # lightweight — what actually runs on Render
+├── requirements-train.txt      # heavy — full TensorFlow, training only
+├── render.yaml                 # Render Blueprint config
+├── models/
+│   ├── drowsiness_cnn.tflite    # what the Flask app loads
+│   ├── drowsiness_cnn.h5        # original Keras model (training artifact)
+│   ├── labels.json
+│   └── convert_to_tflite.py     # .h5 → .tflite conversion script
+├── templates/                   # base.html + index/upload/live (Jinja)
+└── static/                      # Aurora Pulse theme: style.css + script.js
 ```
 
-`.gitignore` already excludes `venv/`, `__pycache__/`, and uploaded/output
-video files, so you won't accidentally commit those.
+---
 
-## 7. Alert / risk logic
+## 🚦 Alert logic
 
 | Label | Risk | Color |
 |---|---|---|
-| Non-Drowsy | safe | green |
-| Drowsy | danger | red |
-| No Face Detected | warning | red (visually treated as urgent) |
+| Non-Drowsy | safe | 🟢 green |
+| Drowsy | danger | 🔴 red |
+| No Face Detected | warning | 🔴 red *(treated as urgent)* |
 
-- **Video upload:** an alarm event is logged once `danger` persists for 5
-  consecutive analyzed frames (`DANGER_STREAK_THRESHOLD` in `app.py`).
-- **Live monitor:** the on-screen alarm banner + beep trigger once 3
-  consecutive polled frames come back `danger` (`DANGER_STREAK_TO_ALARM`
-  in `script.js`).
+- **Video upload:** alarm event logged once `danger` persists for 5
+  consecutive analyzed frames
+- **Live monitor:** on-screen alarm banner + audible beep trigger once 3
+  consecutive polled frames come back `danger`
+
+---
+
+<div align="center">
+<sub>Built for research &amp; portfolio use · not a certified safety device</sub>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:d24bf0,100:6a5cf6&height=100&section=footer" width="100%"/>
+</div>
