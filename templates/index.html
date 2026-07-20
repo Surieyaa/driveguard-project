@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}DriveGuard — Driver Drowsiness Detection{% endblock %}
+{% block topbar_title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="hero" data-animate="0">
+  <div class="eyebrow">⦿ Real-time driver state monitoring</div>
+  <h1>Keep your eyes on the road.<br>Let DriveGuard watch your eyes.</h1>
+  <p class="lead">
+    A CNN-based monitoring system trained on driver imagery that recognizes
+    drowsiness, yawning, distraction, drinking and closed-eye states —
+    then raises the alarm before it becomes a problem.
+  </p>
+  <div class="cta-row">
+    <a class="btn btn-primary" href="{{ url_for('upload') }}">⇧ Upload dash-cam video</a>
+    <a class="btn btn-ghost" href="{{ url_for('live') }}">◉ Start live monitor</a>
+  </div>
+</section>
+
+<section class="card-grid">
+  <a class="mode-card" href="{{ url_for('upload') }}" data-animate="1">
+    <span class="tag">MODE 01</span>
+    <div class="icon">⇧</div>
+    <h3>Video Upload</h3>
+    <p>Upload a recorded driving clip. DriveGuard scans it frame by frame,
+    builds a risk timeline, and hands back an annotated video with
+    confidence scores and alert timestamps.</p>
+  </a>
+  <a class="mode-card" href="{{ url_for('live') }}" data-animate="2">
+    <span class="tag">MODE 02</span>
+    <div class="icon">◉</div>
+    <h3>Live Webcam</h3>
+    <p>Stream your webcam straight from the browser. Frames are analyzed
+    in near real time with an on-screen detection box, class label and
+    an audible alarm on sustained danger states.</p>
+  </a>
+</section>
+
+<section class="glass-card" style="margin-top:28px;" data-animate="3">
+  <div class="section-heading">Detection classes</div>
+  <h2 style="font-size:1.1rem; margin-bottom:6px;">What DriveGuard looks for</h2>
+  <p style="margin-bottom:6px; font-size:0.9rem;">The model classifies the driver's face as one of two states. If no face is detected in frame, that's flagged separately rather than guessed at.</p>
+  <div class="legend">
+    <span class="chip safe">Non-Drowsy</span>
+    <span class="chip danger">Drowsy</span>
+    <span class="chip danger">No Face Detected</span>
+  </div>
+</section>
+
+<footer class="page-footer">DriveGuard · CNN driver-state monitoring · for research &amp; portfolio use</footer>
+{% endblock %}

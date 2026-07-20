@@ -1,0 +1,11 @@
+{
+  "SafeDriving": "safe",
+  "Openeye": "safe",
+  "Non-Drowsy": "safe",
+  "Distracted": "warning",
+  "Drinking": "warning",
+  "Yawn": "warning",
+  "DangerousDriving": "danger",
+  "Drowsy": "danger",
+  "closed": "danger"
+}

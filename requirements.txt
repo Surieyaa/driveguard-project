@@ -1,0 +1,11 @@
+# Lightweight runtime deps for the Flask app itself (used on Render / any
+# memory-constrained host). No TensorFlow here -- predict.py uses the
+# TFLite model + ai-edge-litert instead. See requirements-train.txt for the
+# separate (much heavier) dependency set needed only for train.py /
+# convert_to_tflite.py, which you run locally, not on the host.
+Flask==3.0.3
+Werkzeug==3.0.3
+gunicorn==22.0.0
+ai-edge-litert==2.1.6
+opencv-python-headless==4.10.0.84
+numpy==1.26.4

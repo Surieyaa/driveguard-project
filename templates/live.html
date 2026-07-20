@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Live Monitor — DriveGuard{% endblock %}
+{% block topbar_title %}Live Webcam Monitor{% endblock %}
+{% block topbar_actions %}
+<div class="model-pill" id="stream-pill">
+  <span class="dot" id="stream-led"></span>
+  <span id="stream-status-text">STREAM OFFLINE</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<p style="margin-bottom:20px; max-width:640px;">Grants camera access in-browser and streams frames to the model for near real-time driver-state classification.</p>
+
+<div id="alarm-banner" class="alarm-banner">🔔 DROWSINESS / DANGER DETECTED — PLEASE PULL OVER SAFELY</div>
+
+<div class="live-grid">
+  <div data-animate="1">
+    <div class="cam-wrap" id="cam-wrap">
+      <video id="webcam" autoplay muted playsinline></video>
+      <canvas id="overlay"></canvas>
+      <div class="cam-frame-corner tl"></div>
+      <div class="cam-frame-corner tr"></div>
+      <div class="cam-frame-corner bl"></div>
+      <div class="cam-frame-corner br"></div>
+    </div>
+    <div class="live-controls">
+      <button class="btn btn-primary" id="start-btn">● Start camera</button>
+      <button class="btn btn-danger" id="stop-btn" disabled>■ Stop</button>
+    </div>
+  </div>
+
+  <div data-animate="2">
+    <div class="stat-card">
+      <div class="label">Current state</div>
+      <div class="value" id="stat-label">—</div>
+    </div>
+    <div class="confidence-ring-wrap">
+      <svg width="140" height="140" viewBox="0 0 140 140">
+        <circle cx="70" cy="70" r="60" fill="none" stroke="var(--hairline)" stroke-width="10"/>
+        <circle id="conf-ring" cx="70" cy="70" r="60" fill="none" stroke="var(--primary)" stroke-width="10"
+                stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="377"
+                transform="rotate(-90 70 70)"/>
+        <text id="conf-text" x="70" y="78" text-anchor="middle" fill="var(--ink)"
+              font-family="JetBrains Mono" font-size="24">0%</text>
+      </svg>
+    </div>
+    <div class="stat-card">
+      <div class="label">Risk level</div>
+      <div class="value" id="stat-risk">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Frames analyzed this session</div>
+      <div class="value" id="stat-frames" style="font-size:1.1rem;">0</div>
+    </div>
+  </div>
+</div>
+
+<footer class="page-footer">DriveGuard · CNN driver-state monitoring · for research &amp; portfolio use</footer>
+{% endblock %}

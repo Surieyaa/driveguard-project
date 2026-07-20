@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}DriveGuard{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="aurora-field" aria-hidden="true">
+  <span class="blob b1"></span>
+  <span class="blob b2"></span>
+  <span class="blob b3"></span>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">◈</span>
+      <span class="brand-text">DriveGuard</span>
+    </div>
+
+    <nav class="side-nav">
+      <a href="{{ url_for('index') }}" class="{{ 'active' if active == 'home' else '' }}">
+        <span class="nav-ico">⌂</span><span>Home</span>
+      </a>
+      <a href="{{ url_for('upload') }}" class="{{ 'active' if active == 'upload' else '' }}">
+        <span class="nav-ico">⇧</span><span>Upload</span>
+      </a>
+      <a href="{{ url_for('live') }}" class="{{ 'active' if active == 'live' else '' }}">
+        <span class="nav-ico">◉</span><span>Live Monitor</span>
+      </a>
+    </nav>
+
+    <div class="side-footer">
+      <div class="model-pill {{ 'good' if model_loaded else 'bad' }}">
+        <span class="dot"></span>
+        {{ 'Model ready' if model_loaded else 'Model missing' }}
+      </div>
+      <p class="side-note">CNN driver-state monitor · 9 classes · 227×227 input</p>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-title">{% block topbar_title %}Dashboard{% endblock %}</div>
+      <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+    </header>
+
+    <div class="content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Upload &amp; Analyze — DriveGuard{% endblock %}
+{% block topbar_title %}Video Upload{% endblock %}
+
+{% block content %}
+<p style="margin-bottom:24px; max-width:640px;">Upload a driving clip (mp4, avi, mov, mkv, webm — up to 200&nbsp;MB). Every 5th frame is classified and the full clip is re-encoded with detection overlays.</p>
+
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    {% for m in messages %}<div class="flash">⚠ {{ m }}</div>{% endfor %}
+  {% endif %}
+{% endwith %}
+
+<div class="glass-card" data-animate="1">
+  <form method="POST" enctype="multipart/form-data" id="upload-form">
+    <div class="dropzone" id="dropzone">
+      <div class="icon">⇧</div>
+      <div><strong>Drag &amp; drop your video here</strong></div>
+      <div style="font-size:0.85rem; margin-top:6px;">or click to browse</div>
+      <div class="filename" id="filename-display"></div>
+      <input type="file" name="video" id="file-input" accept="video/*" required>
+    </div>
+    <div class="progress-track" id="progress-track"><div class="progress-fill"></div></div>
+    <div style="margin-top:22px; text-align:center;">
+      <button type="submit" class="btn btn-primary" id="submit-btn">▶ Run detection</button>
+    </div>
+  </form>
+</div>
+
+{% if result %}
+<div class="glass-card" data-animate="2">
+  <div class="result-header">
+    <h2 style="margin:0; font-size:1.2rem;">Detection results</h2>
+    <span class="risk-badge {{ result.overall_risk }}">
+      {{ '● DANGER — ALARM TRIGGERED' if result.overall_risk == 'danger' else ('● WARNING' if result.overall_risk == 'warning' else '● SAFE') }}
+    </span>
+  </div>
+
+  <video controls src="{{ result.video_url }}"></video>
+
+  <div style="display:flex; gap:40px; flex-wrap:wrap; margin-top:24px;">
+    <div style="flex:1; min-width:260px;">
+      <h3 style="font-size:1rem; margin-bottom:10px;">Class distribution</h3>
+      <div class="dist-list">
+        {% for cls, pct in result.distribution.items() %}
+        <div class="dist-row">
+          <span>{{ cls }}</span>
+          <div class="dist-bar-track"><div class="dist-bar-fill" style="width: {{ pct }}%;"></div></div>
+          <span>{{ pct }}%</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div style="flex:1; min-width:260px;">
+      <h3 style="font-size:1rem; margin-bottom:10px;">Summary</h3>
+      <p>Duration: <strong style="color:var(--ink);">{{ result.duration_sec }}s</strong></p>
+      <p>Frames analyzed: <strong style="color:var(--ink);">{{ result.frames_analyzed }}</strong></p>
+      <h3 style="font-size:1rem; margin:18px 0 6px;">Alarm events</h3>
+      {% if result.alarm_events %}
+      <ul class="event-list">
+        {% for ev in result.alarm_events %}
+        <li><span>t = {{ ev.time_sec }}s</span><span>{{ ev.label }} · {{ (ev.confidence*100)|round(1) }}%</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p style="font-style:italic;">No sustained danger states detected.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<footer class="page-footer">DriveGuard · CNN driver-state monitoring · for research &amp; portfolio use</footer>
+{% endblock %}

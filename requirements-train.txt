@@ -1,0 +1,14 @@
+# Training-only dependencies. Install these locally (or in Colab) to run
+# train.py and models/convert_to_tflite.py. Do NOT install these on Render
+# or any host running only app.py -- full TensorFlow is far too heavy for
+# a 512MB-RAM free-tier instance.
+#
+# Unpinned on purpose: TensorFlow's exact available versions depend on your
+# Python version (e.g. tensorflow==2.16.1 has no wheel for Python 3.13+).
+# Use a Python 3.10-3.12 virtual environment and let pip pick a compatible
+# version automatically.
+tensorflow
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+matplotlib==3.9.0
+scikit-learn==1.5.0
